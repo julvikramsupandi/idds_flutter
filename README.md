@@ -60,7 +60,7 @@ Juga berjalan di web dan desktop:
 
 ```yaml
 dependencies:
-  idds_flutter: ^0.3.0
+  idds_flutter: ^0.4.0
 ```
 
 ## Pemakaian

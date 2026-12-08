@@ -1,4 +1,4 @@
-## Belum dirilis
+## 0.4.0
 
 - `IddsButtonGroup`: parameter `expanded` (grup selebar induk, segmen sama
   lebar; pola mobile, mis. pilihan folder di bawah kepala halaman). Area
