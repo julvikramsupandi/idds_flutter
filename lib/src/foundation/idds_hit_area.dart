@@ -31,6 +31,9 @@ class IddsHitArea extends SingleChildRenderObjectWidget {
 class _RenderIddsHitArea extends RenderProxyBox {
   _RenderIddsHitArea(this.minSize);
 
+  /// Jarak dari tepi anak untuk titik dari area tambahan.
+  static const double _inset = 4;
+
   double minSize;
 
   @override
@@ -41,11 +44,19 @@ class _RenderIddsHitArea extends RenderProxyBox {
         Rect.fromLTRB(-dx, -dy, size.width + dx, size.height + dy);
     if (!area.contains(position)) return false;
     // Titik di area tambahan dijepit ke dalam anak, agar detektor gestur anak
-    // (yang hanya menerima titik di dalam ukurannya; tepi kanan/bawah
-    // eksklusif) tetap terpicu.
+    // (yang hanya menerima titik di dalam ukurannya) tetap terpicu. Dijepit
+    // [_inset] ke dalam, bukan tepat di tepi: anak bergaris tepi (mis.
+    // IddsButtonGroup) menaruh isinya di dalam garis itu, jadi titik di tepi
+    // hanya mengenai garis, bukan tombolnya.
+    final double insetX = math.min(_inset, size.width / 2);
+    final double insetY = math.min(_inset, size.height / 2);
     final Offset inside = Offset(
-      position.dx.clamp(0, math.max(0, size.width - 0.5)).toDouble(),
-      position.dy.clamp(0, math.max(0, size.height - 0.5)).toDouble(),
+      position.dx
+          .clamp(insetX, math.max(insetX, size.width - insetX))
+          .toDouble(),
+      position.dy
+          .clamp(insetY, math.max(insetY, size.height - insetY))
+          .toDouble(),
     );
     if (hitTestChildren(result, position: inside) || hitTestSelf(inside)) {
       result.add(BoxHitTestEntry(this, position));
