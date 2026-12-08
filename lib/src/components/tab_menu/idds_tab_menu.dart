@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../foundation/idds_hit_area.dart';
 import '../../foundation/idds_interactive.dart';
 import '../../foundation/idds_theme.dart';
 import '../../foundation/idds_theme_data.dart';
@@ -122,18 +123,21 @@ class IddsTabMenu<T> extends StatelessWidget {
 
     final List<Widget> tabs = <Widget>[
       for (final IddsTabItem<T> item in items)
-        _Tab<T>(
-          item: item,
-          selected: item.value == value,
-          onTap: onChanged != null && item.enabled
-              ? () => onChanged!(item.value)
-              : null,
-          enabled: onChanged != null && item.enabled,
-          horizontal: horizontal,
-          variant: variant,
-          useBrandColor: useBrandColor,
-          height: height,
-          fontSize: fontSize,
+        _KeepSelectedVisible(
+          selected: horizontal && item.value == value,
+          child: _Tab<T>(
+            item: item,
+            selected: item.value == value,
+            onTap: onChanged != null && item.enabled
+                ? () => onChanged!(item.value)
+                : null,
+            enabled: onChanged != null && item.enabled,
+            horizontal: horizontal,
+            variant: variant,
+            useBrandColor: useBrandColor,
+            height: height,
+            fontSize: fontSize,
+          ),
         ),
     ];
 
@@ -189,8 +193,65 @@ class IddsTabMenu<T> extends StatelessWidget {
       );
     }
 
-    return Semantics(container: true, explicitChildNodes: true, child: menu);
+    final Widget semantics =
+        Semantics(container: true, explicitChildNodes: true, child: menu);
+    // Horizontal: tinggi 32–40px (CSS) di bawah target sentuh 48 dp; area
+    // tekan diperluas tanpa mengubah tampilan (induk perlu setinggi 48).
+    // Vertikal tidak: tab bertumpuk, perluasan akan menimpa tab tetangga.
+    return horizontal ? IddsHitArea(child: semantics) : semantics;
   }
+}
+
+/// Tab terpilih yang berada di luar layar (menu horizontal yang digeser)
+/// digeser ke tengah saat terpilih, mis. pilihan diganti dari luar menu
+/// seperti halaman yang digeser. Hanya menggeser menu ini sendiri, bukan
+/// halaman yang menampungnya.
+class _KeepSelectedVisible extends StatefulWidget {
+  const _KeepSelectedVisible({required this.selected, required this.child});
+
+  final bool selected;
+  final Widget child;
+
+  @override
+  State<_KeepSelectedVisible> createState() => _KeepSelectedVisibleState();
+}
+
+class _KeepSelectedVisibleState extends State<_KeepSelectedVisible> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selected) _reveal(animate: false);
+  }
+
+  @override
+  void didUpdateWidget(_KeepSelectedVisible oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected && !oldWidget.selected) _reveal(animate: true);
+  }
+
+  void _reveal({required bool animate}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ScrollableState? scrollable = Scrollable.maybeOf(context);
+      final RenderObject? box = context.findRenderObject();
+      // Menu yang muat tanpa digeser tidak punya Scrollable horizontal
+      // sendiri; Scrollable di atasnya (mis. halaman) tidak disentuh.
+      if (scrollable == null ||
+          box == null ||
+          axisDirectionToAxis(scrollable.axisDirection) != Axis.horizontal) {
+        return;
+      }
+      scrollable.position.ensureVisible(
+        box,
+        alignment: 0.5,
+        duration: animate ? IddsDuration.base : Duration.zero,
+        curve: IddsCurves.standard,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _Tab<T> extends StatelessWidget {

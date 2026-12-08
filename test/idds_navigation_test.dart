@@ -66,6 +66,35 @@ void main() {
     });
   });
 
+  testWidgets('IddsTabMenu horizontal: area sentuh 48 dp di luar tab',
+      (WidgetTester tester) async {
+    String? result;
+    await tester.pumpWidget(
+      testApp(
+        SizedBox(
+          width: 360,
+          height: 48,
+          child: Center(
+            child: IddsTabMenu<String>(
+              fullWidth: true,
+              value: 'masuk',
+              onChanged: (String v) => result = v,
+              items: const <IddsTabItem<String>>[
+                IddsTabItem<String>(value: 'masuk', label: Text('Masuk')),
+                IddsTabItem<String>(value: 'terkirim', label: Text('Terkirim')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final Rect menu = tester.getRect(find.byType(IddsTabMenu<String>));
+    expect(menu.height, lessThan(48));
+    final double x = tester.getCenter(find.text('Terkirim')).dx;
+    await tester.tapAt(Offset(x, menu.bottom + 2));
+    expect(result, 'terkirim');
+  });
+
   group('IddsButtonGroup', () {
     testWidgets('memilih segmen', (WidgetTester tester) async {
       int? result;
@@ -82,6 +111,60 @@ void main() {
         ),
       );
       await tester.tap(find.text('Bulanan'));
+      expect(result, 2);
+    });
+
+    testWidgets('expanded: selebar induk, segmen sama lebar',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        testApp(
+          SizedBox(
+            width: 300,
+            child: IddsButtonGroup<int>(
+              expanded: true,
+              value: 1,
+              onChanged: (_) {},
+              options: const <IddsButtonGroupOption<int>>[
+                IddsButtonGroupOption<int>(value: 1, label: Text('Masuk')),
+                IddsButtonGroupOption<int>(value: 2, label: Text('Terkirim')),
+                IddsButtonGroupOption<int>(value: 3, label: Text('Sampah')),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byType(IddsButtonGroup<int>)).width, 300);
+      final double masuk = tester.getCenter(find.text('Masuk')).dx;
+      final double terkirim = tester.getCenter(find.text('Terkirim')).dx;
+      final double sampah = tester.getCenter(find.text('Sampah')).dx;
+      expect(terkirim - masuk, closeTo(sampah - terkirim, 1));
+    });
+
+    testWidgets('area sentuh 48 dp: ketukan tepat di atas grup tetap memilih',
+        (WidgetTester tester) async {
+      int? result;
+      await tester.pumpWidget(
+        testApp(
+          SizedBox(
+            height: 48,
+            child: Center(
+              child: IddsButtonGroup<int>(
+                value: 1,
+                onChanged: (int v) => result = v,
+                options: const <IddsButtonGroupOption<int>>[
+                  IddsButtonGroupOption<int>(value: 1, label: Text('Harian')),
+                  IddsButtonGroupOption<int>(value: 2, label: Text('Bulanan')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final Rect group = tester.getRect(find.byType(IddsButtonGroup<int>));
+      expect(group.height, lessThan(48));
+      final double x = tester.getCenter(find.text('Bulanan')).dx;
+      // Di luar grup, masih di dalam area 48 dp (grup 42 = +3 atas/bawah).
+      await tester.tapAt(Offset(x, group.top - 2));
       expect(result, 2);
     });
   });
@@ -182,6 +265,34 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pengaturan'));
       expect(result, 'd');
+    });
+
+    testWidgets('tab terpilih dari luar menu digeser ke dalam layar',
+        (WidgetTester tester) async {
+      const List<IddsTabItem<String>> many = <IddsTabItem<String>>[
+        IddsTabItem<String>(value: 'a', label: Text('Profil')),
+        IddsTabItem<String>(value: 'b', label: Text('Dokumen')),
+        IddsTabItem<String>(value: 'c', label: Text('Riwayat')),
+        IddsTabItem<String>(value: 'd', label: Text('Pengaturan')),
+      ];
+      Widget menu(String value) => testApp(
+            Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 200,
+                child: IddsTabMenu<String>(
+                    items: many, value: value, onChanged: (_) {}),
+              ),
+            ),
+          );
+      await tester.pumpWidget(menu('a'));
+      expect(tester.getRect(find.text('Pengaturan')).left, greaterThan(200));
+
+      await tester.pumpWidget(menu('d'));
+      await tester.pumpAndSettle();
+      final Rect rect = tester.getRect(find.text('Pengaturan'));
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(200));
     });
 
     testWidgets('di dalam Row (lebar tak terbatas) tetap selebar isinya',

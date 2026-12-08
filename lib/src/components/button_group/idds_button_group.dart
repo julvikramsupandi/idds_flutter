@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../foundation/idds_hit_area.dart';
 import '../../foundation/idds_interactive.dart';
 import '../../foundation/idds_theme.dart';
 import '../../foundation/idds_theme_data.dart';
@@ -44,6 +45,7 @@ class IddsButtonGroup<T> extends StatelessWidget {
     required this.options,
     required this.value,
     required this.onChanged,
+    this.expanded = false,
   });
 
   /// Pilihan yang tersedia.
@@ -54,6 +56,11 @@ class IddsButtonGroup<T> extends StatelessWidget {
 
   /// Dipanggil dengan nilai baru. `null` membuat seluruh grup nonaktif.
   final ValueChanged<T>? onChanged;
+
+  /// `true` = grup selebar induknya dengan segmen sama lebar (pola mobile,
+  /// mis. pilihan folder di bawah kepala halaman). Bawaan `false`: selebar
+  /// isinya seperti CSS IDDS, dan bisa digulir bila tidak muat.
+  final bool expanded;
 
   @override
   Widget build(BuildContext context) {
@@ -79,11 +86,11 @@ class IddsButtonGroup<T> extends StatelessWidget {
         borderRadius: BorderRadius.circular(IddsRadius.lg - 1),
         child: IntrinsicHeight(
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
             children: <Widget>[
               for (int i = 0; i < options.length; i++) ...<Widget>[
                 if (i > 0) Container(width: 1, color: c.strokePrimary),
-                _Segment<T>(
+                _expand(_Segment<T>(
                   option: options[i],
                   selected: options[i].value == value,
                   onTap: groupEnabled && options[i].enabled
@@ -93,7 +100,7 @@ class IddsButtonGroup<T> extends StatelessWidget {
                   paddingH: paddingH,
                   fontSize: small ? IddsFontSize.xs : IddsFontSize.sm,
                   lineHeight: small ? IddsLineHeight.xs : IddsLineHeight.sm,
-                ),
+                )),
               ],
             ],
           ),
@@ -101,16 +108,28 @@ class IddsButtonGroup<T> extends StatelessWidget {
       ),
     );
 
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      child: Opacity(
-        opacity: groupEnabled ? 1 : 0.6,
-        child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal, child: group),
+    // Tinggi grup 32/40px (CSS) di bawah target sentuh 48 dp: area tekan
+    // diperluas tanpa mengubah tampilan; titik di luar grup dijepit ke segmen
+    // terdekat. Harus pembungkus paling luar (induk seukuran grup, termasuk
+    // Semantics dan SingleChildScrollView, menolak sentuhan di luar
+    // ukurannya). Induk perlu setinggi 48 agar area tambahan bekerja.
+    return IddsHitArea(
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        child: Opacity(
+          opacity: groupEnabled ? 1 : 0.6,
+          child: expanded
+              ? group
+              : SingleChildScrollView(
+                  scrollDirection: Axis.horizontal, child: group),
+        ),
       ),
     );
   }
+
+  Widget _expand(Widget segment) =>
+      expanded ? Expanded(child: segment) : segment;
 }
 
 class _Segment<T> extends StatelessWidget {

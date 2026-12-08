@@ -1,3 +1,18 @@
+## Belum dirilis
+
+- `IddsButtonGroup`: parameter `expanded` (grup selebar induk, segmen sama
+  lebar; pola mobile, mis. pilihan folder di bawah kepala halaman). Area
+  tekan kini minimal 48 dp tanpa mengubah tampilan (tinggi 32/40px CSS di
+  bawah target sentuh WCAG 2.5.8).
+- `IddsTabMenu` (horizontal): area tekan minimal 48 dp tanpa mengubah
+  tampilan (tinggi 32–40px CSS).
+- `IddsTabMenu` (horizontal, digeser): tab terpilih otomatis digeser ke
+  dalam layar saat `value` berganti (mis. dari halaman yang digeser), tidak
+  tertinggal di luar layar.
+- `IddsHitArea` (internal): titik dari area tambahan dijepit 4px ke dalam
+  anak, bukan tepat di tepinya, agar anak bergaris tepi tetap menerima
+  ketukan.
+
 ## 0.3.0
 
 - `IddsStep.content`: isi tambahan di bawah label pada stepper vertikal
